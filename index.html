@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AXTHETIX (local test)</title>
+<style>
+:root{--bg:#F7F5F2;--ink:#17151A;--wine:#351522;--wine2:#64283F;--card:#fff;--mute:#77727A;--line:#E8E2E5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;padding-bottom:70px}
+a{color:inherit;text-decoration:none}h1,h2,.logo{font-family:"Arial Narrow",Impact,sans-serif;font-weight:900;letter-spacing:.02em;line-height:1.05}
+.note{background:var(--ink);color:#fff;text-align:center;font-size:12px;padding:5px}
+header,nav{display:flex;align-items:center;gap:14px;background:var(--card);padding:10px 14px}
+header{position:sticky;top:0;z-index:2;justify-content:space-between;border-bottom:1px solid var(--line)}.logo{font-size:24px}
+nav{position:fixed;bottom:0;left:0;right:0;justify-content:space-around;border-top:1px solid var(--line)}
+main{max-width:1000px;margin:auto;padding:14px}
+.hero{display:block;background:repeating-linear-gradient(115deg,transparent 0 26px,#ffffff0d 26px 28px),linear-gradient(140deg,var(--wine),var(--wine2));color:#fff;padding:36px 20px;border-radius:4px;margin-bottom:12px}
+.hero h1{font-size:46px;margin:0 0 10px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0}.chips a{white-space:nowrap;border:1px solid var(--ink);padding:6px 12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);padding:8px;position:relative}
+.art{aspect-ratio:3/4;display:grid;place-items:center;background:var(--wine);color:#fff;font:900 30px "Arial Narrow",Impact,sans-serif;text-align:center}
+.heart{position:absolute;top:12px;right:12px;border:0;border-radius:50%;width:36px;height:36px;background:#fff;color:var(--wine2);font-size:20px;padding:0}
+button,.btn,input,select,textarea{font:inherit;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:3px}
+button,.btn{display:inline-block;cursor:pointer;border-color:var(--ink);transition:transform .15s}button:active{transform:scale(.96)}
+.main{background:var(--ink);color:#fff}input,select,textarea{width:100%;margin:4px 0}input[type=checkbox]{width:auto}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.filters select{width:auto;flex:1}.mute{color:var(--mute)}
+.box{background:var(--card);border:1px solid var(--line);padding:12px;margin:8px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div class="note">LOCAL TEST: sample products. Paisa mat bhejein.</div>
+<header><a class="logo" href="#/">AXTHETIX</a><a href="#/cart">Cart (<b id="count">0</b>)</a></header>
+<main id="app"></main>
+<nav><a href="#/">Home</a><a href="#/search">Search</a><a href="#/wishlist">Wishlist</a><a href="#/orders">Orders</a></nav>
+<script>
+const P=[
+ [1,'Ronin Oversized Tee','Anime Collection',699,'S,M,L,XL','Black,Ivory','RONIN',8],
+ [2,'Night Shift Hoodie','Hoodies',1499,'M,L,XL','Black,Wine','NIGHT SHIFT',3],
+ [3,'Kaze Graphic Tee','Oversized T-Shirts',649,'S,M,L','Ivory','KAZE',5],
+ [4,'District Cargo','Streetwear',1199,'M,L','Black','DISTRICT',0],
+ [5,'Vibe Basic Tee','Budget Collection',399,'S,M,L,XL','Black,Ivory','VIBE',12],
+ [6,'Neon Alley Set','Trending Fits',1799,'M,L,XL','Wine','NEON ALLEY',4]
+].map(([id,name,cat,price,s,c,art,stock])=>({id,name,cat,price,sizes:s.split(','),colors:c.split(','),art,stock}));
+const CATS=['Anime Collection','Oversized T-Shirts','Hoodies','Streetwear','Trending Fits','New Arrivals','Budget Collection'];
+const DELIVERY=0;
+const load=k=>{try{return JSON.parse(localStorage.getItem('ax_'+k))||[]}catch{return[]}};
+const S={cart:load('cart'),wish:load('wish'),orders:load('orders')};
+const save=()=>{try{for(const k in S)localStorage.setItem('ax_'+k,JSON.stringify(S[k]))}catch{alert('Browser data save nahi kar pa raha; page band karne par ud jayega.')}};
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const rs=n=>'₹'+n.toLocaleString('en-IN');
+const find=id=>P.find(p=>p.id==id);
+const sum=items=>items.reduce((t,i)=>t+find(i.id).price*i.qty,0);
+console.assert(sum([{id:1,qty:2},{id:5,qty:1}])===1797,'total check failed');
+const inCart=id=>S.cart.filter(i=>i.id==id).reduce((n,i)=>n+i.qty,0);
+const card=p=>`<div class="card"><a href="#/p/${p.id}"><div class="art">${p.art}</div><div>${p.name}</div><b>${rs(p.price)}</b>${p.stock?'':' <span class="mute">Sold out</span>'}</a><button class="heart" aria-label="Wishlist" data-wish="${p.id}">${S.wish.includes(p.id)?'♥':'♡'}</button></div>`;
+const grid=a=>a.length?`<div class="grid">${a.map(card).join('')}</div>`:'<p>No products found. <a class="btn" href="#/shop">All products</a></p>';
+const newest=a=>[...a].sort((x,y)=>y.id-x.id);
+const inCat=c=>c=='New Arrivals'?newest(P).slice(0,4):P.filter(p=>!c||p.cat==c);
+const opts=(a,l)=>`<option value="">${l}</option>`+a.map(x=>`<option>${x}</option>`).join('');
+const lines=a=>a.map(i=>`<div>${find(i.id).name}, ${i.size}, ${i.color} × ${i.qty} = ${rs(find(i.id).price*i.qty)}</div>`).join('');
+
+function filter(){
+ const q=$('#q').value.toLowerCase(),c=$('#c').value,z=$('#z').value,col=$('#col').value,m=$('#max').value,o=$('#o').value;
+ let a=inCat(c).filter(p=>(p.name+p.cat+p.art).toLowerCase().includes(q)&&(!z||p.sizes.includes(z))&&(!col||p.colors.includes(col))&&(!m||p.price<=m)&&(!$('#av').checked||p.stock));
+ if(o=='low')a.sort((x,y)=>x.price-y.price);if(o=='high')a.sort((x,y)=>y.price-x.price);if(o=='new')a=newest(a);
+ $('#list').innerHTML=grid(a);
+}
+
+function render(){
+ const [,page='',arg]=location.hash.split('/');
+ $('#count').textContent=S.cart.reduce((n,i)=>n+i.qty,0);
+ let h='';
+ if(!page){
+  h=`<a class="hero" href="#/shop"><h1>WEAR YOUR VIBE.</h1>Explore Collection</a><div class="chips">${CATS.map((c,i)=>`<a href="#/shop/${i}">${c}</a>`).join('')}</div>
+  <h2>Trending Fits</h2>${grid([P[5],P[0]])}<h2></h2><a class="hero" href="#/shop/0"><h2>Anime Collection</h2>Original designs</a>
+  <h2>New Arrivals</h2>${grid(inCat('New Arrivals'))}<h2>Oversized and Streetwear</h2>${grid([P[2],P[3]])}
+  <h2>All Products</h2>${grid(P)}<p class="mute">AXTHETIX, Wear Your Vibe. Policy pages ka text abhi baaki hai.</p>`;
+ }else if(page=='shop'||page=='search'){
+  h=`<input id="q" type="search" placeholder="Search anime tees, hoodies, streetwear..."><div class="row filters"><select id="c">${opts(CATS,'Category')}</select><select id="z">${opts(['S','M','L','XL'],'Size')}</select><select id="col">${opts(['Black','Ivory','Wine'],'Colour')}</select><select id="max"><option value="">Price</option><option value="700">Up to ₹700</option><option value="1500">Up to ₹1,500</option></select><select id="o"><option value="">Sort</option><option value="low">Price low to high</option><option value="high">Price high to low</option><option value="new">Newest</option></select><label><input id="av" type="checkbox"> In stock</label></div><div id="list"></div>`;
+ }else if(page=='p'&&find(arg)){
+  const p=find(arg);
+  h=`<div class="card" style="max-width:420px"><div class="art">${p.art}</div></div><h1>${p.name}</h1><h2>${rs(p.price)}</h2><p>${p.cat}. Sample product.<br>${p.stock?p.stock+' in stock':'Sold out'}</p>
+  <form id="add"><select name="size" required>${opts(p.sizes,'Select size')}</select><select name="color" required>${opts(p.colors,'Select colour')}</select><input name="qty" type="number" min="1" max="${p.stock}" value="1" required><div class="row"><button class="main" ${p.stock?'':'disabled'}>Add to Cart</button><button name="buy" ${p.stock?'':'disabled'}>Buy Now</button><button type="button" data-wish="${p.id}">${S.wish.includes(p.id)?'♥ Saved':'♡ Wishlist'}</button></div><p id="msg" role="status"></p></form>
+  <h2>Related</h2>${grid(P.filter(x=>x.id!=p.id).slice(0,2))}`;
+ }else if(page=='wishlist'){
+  h='<h1>Wishlist</h1>'+(S.wish.length?grid(S.wish.map(find)):'<p>Wishlist khali hai. <a class="btn" href="#/shop">Continue Shopping</a></p>');
+ }else if(page=='cart'){
+  h='<h1>Cart</h1>'+(S.cart.length?S.cart.map((i,n)=>`<div class="box">${lines([i])}<div class="mute">Unit ${rs(find(i.id).price)}</div><div class="row"><button data-qty="${n},-1" aria-label="Less">−</button>${i.qty}<button data-qty="${n},1" aria-label="More">+</button><button data-del="${n}">Remove</button></div></div>`).join('')+`<p>Subtotal ${rs(sum(S.cart))}<br>Delivery ${rs(DELIVERY)}<br><b>Total ${rs(sum(S.cart)+DELIVERY)}</b></p><a class="btn main" href="#/checkout">Proceed to checkout</a> <a class="btn" href="#/shop">Continue shopping</a>`:'<p>Cart khali hai. <a class="btn" href="#/shop">Shop now</a></p>');
+ }else if(page=='checkout'&&S.cart.length){
+  const f=(n,l,x='required')=>`<label>${l}<input name="${n}" ${x} value="${esc(window.addr?.[n]||'')}"></label>`;
+  h=`<h1>Delivery address</h1><form id="address">${f('name','Full name')}${f('mobile','Mobile number','required inputmode="numeric" pattern="[6-9][0-9]{9}" title="10 digit mobile number"')}${f('house','House / flat / building')}${f('street','Street / area')}${f('city','City')}${f('state','State')}${f('pin','PIN code','required inputmode="numeric" pattern="[1-9][0-9]{5}" title="6 digit PIN"')}${f('landmark','Landmark (optional)','')}<button class="main">Review order</button></form>`;
+ }else if(page=='pay'&&S.cart.length&&window.addr){
+  h=`<h1>Order summary</h1><div class="box">${lines(S.cart)}<p>Delivery ${rs(DELIVERY)}<br><b>Total ${rs(sum(S.cart)+DELIVERY)}</b></p>${Object.values(addr).filter(Boolean).map(esc).join(', ')}</div><a href="#/checkout">Edit address</a> | <a href="#/cart">Edit cart</a>
+  <div class="box"><b>UPI payment (test)</b><p>QR abhi set nahi hai. Koi payment na karein. Form sirf test ke liye hai; screenshot kahin upload ya save nahi hota.</p></div>
+  <form id="proof"><label>Test transaction ID<input name="utr" required minlength="6"></label><label>Screenshot (JPG/PNG/WebP, max 5 MB)<input name="shot" type="file" accept="image/jpeg,image/png,image/webp" required></label><label><input type="checkbox" required> Policy: change of mind par no return/exchange. Defective, damaged ya galat item par legal rights lagu rahenge.</label><button class="main">Submit test proof</button></form>`;
+ }else if(page=='orders'){
+  h='<h1>Orders</h1>'+(S.orders.length?S.orders.map(o=>`<div class="box"><b>${o.ref}</b><p>Payment proof submitted — awaiting verification. (Test order; kisi ko bheja nahi gaya.)</p>${lines(o.items)}<b>${rs(o.total)}</b></div>`).join(''):'<p>Abhi koi order nahi. <a class="btn" href="#/shop">Shop now</a></p>');
+ }else h='<p>Page nahi mila. <a href="#/">Home</a></p>';
+ app.innerHTML=h;
+ if($('#list')){if(arg)$('#c').value=CATS[arg]||'';filter()}
+}
+
+app.addEventListener('input',e=>{if($('#list'))filter()});
+app.addEventListener('click',e=>{
+ const d=e.target.dataset;
+ if(d.wish){const id=+d.wish;S.wish=S.wish.includes(id)?S.wish.filter(x=>x!=id):[...S.wish,id];e.target.textContent=S.wish.includes(id)?'♥':'♡';save();if(!$('#list'))render()}
+ else if(d.qty){const [n,x]=d.qty.split(',').map(Number),i=S.cart[n];if(x>0?inCart(i.id)<find(i.id).stock:i.qty>1)i.qty+=x;save();render()}
+ else if(d.del){S.cart.splice(+d.del,1);save();render()}
+});
+app.addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f));
+ if(f.id=='add'){
+  const p=find(location.hash.split('/')[2]),qty=+v.qty;
+  if(inCart(p.id)+qty>p.stock){$('#msg').textContent='Itna stock nahi hai.';return}
+  const old=S.cart.find(i=>i.id==p.id&&i.size==v.size&&i.color==v.color);
+  old?old.qty+=qty:S.cart.push({id:p.id,size:v.size,color:v.color,qty});save();
+  if(e.submitter.name=='buy')location.hash='#/cart';else{$('#msg').textContent='Cart mein add ho gaya.';$('#count').textContent=S.cart.reduce((n,i)=>n+i.qty,0)}
+ }else if(f.id=='address'){window.addr=v;location.hash='#/pay'}
+ else if(f.id=='proof'){
+  if(v.shot.size>5e6){alert('Screenshot 5 MB se chhota rakhein.');return}
+  S.orders.unshift({ref:'TEST-'+Math.random().toString(36).slice(2,8).toUpperCase(),items:S.cart,total:sum(S.cart)+DELIVERY});S.cart=[];save();location.hash='#/orders';
+ }
+});
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});render();
+</script></body></html>
