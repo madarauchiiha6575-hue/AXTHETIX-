@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AXTHETIX Admin</title>
+<style>body{margin:auto;max-width:420px;padding:16px;font:16px/1.5 system-ui;background:#F7F5F2;color:#17151A}input,button{width:100%;box-sizing:border-box;font:inherit;padding:11px;margin:6px 0}button{background:#17151A;color:#fff;border:0}img{max-width:100%}[hidden]{display:none}</style></head><body>
+<h1>AXTHETIX Admin</h1>
+<form id="login"><input name="email" type="email" placeholder="Admin email" required><input name="password" type="password" placeholder="Password" required><button>Login</button></form>
+<form id="settings" hidden>
+<label>UPI ID<input name="upi" placeholder="name@bank"></label>
+<label>Delivery fee (₹)<input name="fee" type="number" min="0" step="1" required></label>
+<img id="qr" alt="Current QR" hidden>
+<label>Naya QR (JPG/PNG/WebP, max 2 MB)<input name="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<button>Save</button><label>Naya password (kam se kam 12 characters)<input id="np" type="password" autocomplete="new-password"></label><button type="button" id="pw">Password badlein</button><button type="button" id="out">Logout</button></form>
+<p id="msg" role="status"></p>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db=supabase.createClient('https://uufapkerkhixydgabxpq.supabase.co','sb_publishable_m_UfWHybdgEfEh0VWpPhKg_Br2Zeerh');
+const $=s=>document.querySelector(s),say=t=>$('#msg').textContent=t,f=$('#settings');
+let current='';
+async function show(){
+ const {data:{user}}=await db.auth.getUser();
+ if(!user){$('#login').hidden=false;f.hidden=true;return}
+ const {data:admin}=await db.from('admin_users').select('user_id').maybeSingle();
+ if(!admin){await db.auth.signOut();say('Ye account admin nahi hai.');return show()}
+ const {data,error}=await db.from('store_settings').select().single();
+ if(error)return say(error.message);
+ $('#login').hidden=true;f.hidden=false;f.upi.value=data.upi_id;f.fee.value=data.delivery_fee;current=data.qr_path;
+ $('#qr').hidden=!current;if(current)$('#qr').src=db.storage.from('store-assets').getPublicUrl(current).data.publicUrl;
+}
+$('#login').onsubmit=async e=>{e.preventDefault();say('Login ho raha hai...');const t=e.target;
+ const {error}=await db.auth.signInWithPassword({email:t.email.value,password:t.password.value});
+ say(error?error.message:'');if(!error){t.reset();show()}};
+f.onsubmit=async e=>{e.preventDefault();say('Save ho raha hai...');
+ let path=current;const file=f.file.files[0];
+ if(file){path='qr-'+Date.now()+'.'+file.type.split('/')[1];
+  const {error}=await db.storage.from('store-assets').upload(path,file);
+  if(error)return say('QR upload fail: '+error.message)}
+ const {error}=await db.from('store_settings').update({upi_id:f.upi.value.trim(),delivery_fee:+f.fee.value,qr_path:path,updated_at:new Date().toISOString()}).eq('id',1).select().single();
+ if(error)return say('Save fail: '+error.message);
+ f.file.value='';await show();say('Saved.')};
+$('#pw').onclick=async()=>{const p=$('#np').value;if(p.length<12)return say('Password 12+ characters ka rakhein.');
+ const {error}=await db.auth.updateUser({password:p});say(error?error.message:'Password badal gaya.');if(!error)$('#np').value=''};
+$('#out').onclick=async()=>{await db.auth.signOut();say('');show()};
+show();
+</script></body></html>
