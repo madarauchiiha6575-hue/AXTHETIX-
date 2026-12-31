@@ -1,15 +1,29 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AXTHETIX Admin</title>
-<style>body{margin:auto;max-width:420px;padding:16px;font:16px/1.5 system-ui;background:#F7F5F2;color:#17151A}input,button,select,textarea{width:100%;box-sizing:border-box;font:inherit;padding:11px;margin:6px 0}button{background:#17151A;color:#fff;border:0}img{max-width:100%}[hidden]{display:none}</style></head><body>
+<style>body{margin:auto;max-width:420px;padding:16px;font:16px/1.5 system-ui;background:#F7F5F2;color:#17151A}input,button,select,textarea{width:100%;box-sizing:border-box;font:inherit;padding:11px;margin:6px 0}button{background:#17151A;color:#fff;border:0}img{max-width:100%}[hidden]{display:none}
+body{max-width:520px}h1{letter-spacing:.04em}[hidden]{display:none!important}
+input,select,textarea{border:1px solid #E8E2E5;border-radius:12px;background:#fff}
+button{border-radius:12px;transition:transform .15s,opacity .2s}button:active{transform:scale(.96)}button:disabled{opacity:.5}
+#dash{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#dash a{background:#fff;border:1px solid #E8E2E5;border-radius:20px;padding:18px;color:#17151A;text-decoration:none;box-shadow:0 6px 18px #3515220f;animation:up .4s both;transition:transform .15s}
+#dash a:nth-child(2){animation-delay:.07s}#dash a:nth-child(3){animation-delay:.14s}#dash a:active{transform:scale(.95)}
+#dash svg{color:#64283F;width:30px;height:30px}#dash b{display:block;margin-top:14px}#dash small{color:#77727A}
+.view{display:none}.view.on{display:block;animation:up .3s both}.back{display:inline-block;padding:8px 0;color:#64283F;font-weight:700}
+.item{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #E8E2E5;border-radius:14px;padding:8px;margin:8px 0}
+.item img{width:52px;height:64px;object-fit:cover;border-radius:8px}.item span{flex:1}.item button{width:auto;padding:8px 12px}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
 <h1>AXTHETIX Admin</h1>
 <form id="login"><input name="email" type="email" placeholder="Admin email" required><input name="password" type="password" placeholder="Password" required><button>Login</button></form>
-<form id="settings" hidden>
+<div id="dash" hidden><a href="#vprod"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><b>Products</b><small id="pc">Add, edit, delete</small></a><a href="#vpost"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/></svg><b>Posters</b><small>Home banner</small></a><a href="#settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM20 14v6h-6M18 18h.01"/></svg><b>Payment QR</b><small>QR, UPI, delivery</small></a></div>
+<a class="back" href="#" id="back" hidden>← Dashboard</a>
+<form id="settings" class="view" hidden>
 <label>UPI ID<input name="upi" placeholder="name@bank"></label>
 <label>Delivery fee (₹)<input name="fee" type="number" min="0" step="1" required></label>
 <img id="qr" alt="Current QR" hidden>
 <label>Naya QR (JPG/PNG/WebP, max 2 MB)<input name="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
 <button>Save</button><label>Naya password (kam se kam 12 characters)<input id="np" type="password" autocomplete="new-password"></label><button type="button" id="pw">Password badlein</button><button type="button" id="out">Logout</button></form>
-<section id="shop" hidden><h2>Product jodein / badlein</h2>
+<section id="shop" hidden><div id="vprod" class="view"><h2>Product jodein / badlein</h2>
 <form id="prod"><input name="pname" placeholder="Product name" required maxlength="120">
 <select name="category"><option>Anime Collection</option><option>Oversized T-Shirts</option><option>Hoodies</option><option>Streetwear</option><option>Trending Fits</option><option>New Arrivals</option><option>Budget Collection</option></select>
 <input name="price" type="number" min="1" step="1" placeholder="Price ₹" required>
@@ -19,7 +33,7 @@
 <label><input name="published" type="checkbox" checked style="width:auto"> Website par dikhayein</label>
 <button>Product save</button><button type="reset">Naya / clear</button></form>
 <h2>Aapke products</h2><div id="plist"></div>
-<h2>Posters (home banner)</h2><form id="post"><input name="title" placeholder="Poster text (optional)" maxlength="80"><input name="sort" type="number" value="0" aria-label="Order number"><input name="img" type="file" accept="image/jpeg,image/png,image/webp" required><button>Poster add</button></form><div id="olist"></div></section>
+</div><div id="vpost" class="view"><h2>Posters (home banner)</h2><form id="post"><input name="title" placeholder="Poster text (optional)" maxlength="80"><input name="sort" type="number" value="0" aria-label="Order number"><input name="img" type="file" accept="image/jpeg,image/png,image/webp" required><button>Poster add</button></form><div id="olist"></div></div></section>
 <p id="msg" role="status" style="position:sticky;bottom:0;background:#fff;padding:6px"></p>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -28,12 +42,12 @@ const $=s=>document.querySelector(s),say=t=>$('#msg').textContent=t,f=$('#settin
 let current='';
 async function show(){
  const {data:{user}}=await db.auth.getUser();
- if(!user){$('#login').hidden=false;f.hidden=true;$('#shop').hidden=true;return}
+ if(!user){$('#login').hidden=false;f.hidden=true;$('#shop').hidden=true;$('#dash').hidden=$('#back').hidden=true;return}
  const {data:admin}=await db.from('admin_users').select('user_id').maybeSingle();
  if(!admin){await db.auth.signOut();say('Ye account admin nahi hai.');return show()}
  const {data,error}=await db.from('store_settings').select().single();
  if(error)return say(error.message);
- $('#login').hidden=true;$('#shop').hidden=false;list();posters();f.hidden=false;f.upi.value=data.upi_id;f.fee.value=data.delivery_fee;current=data.qr_path;
+ $('#login').hidden=true;$('#shop').hidden=false;route();list();posters();f.hidden=false;f.upi.value=data.upi_id;f.fee.value=data.delivery_fee;current=data.qr_path;
  $('#qr').hidden=!current;if(current)$('#qr').src=db.storage.from('store-assets').getPublicUrl(current).data.publicUrl;
 }
 $('#login').onsubmit=async e=>{e.preventDefault();say('Login ho raha hai...');const t=e.target;
@@ -56,9 +70,16 @@ async function list(){
  const {data,error}=await db.from('products').select('*,product_variants(*)').order('id',{ascending:false});
  if(error)return say(error.message);
  rows=data;const box=$('#plist');box.textContent=data.length?'':'Abhi koi product nahi.';
- for(const p of data){const b=document.createElement('button');b.type='button';b.textContent=`Edit: ${p.name} · ₹${p.price}${p.published?'':' (hidden)'}`;
-  b.onclick=()=>{pf.reset();editing=p.id;pf.pname.value=p.name;pf.category.value=p.category;pf.price.value=p.price;pf.desc.value=p.description;pf.published.checked=p.published;
-   pf.vars.value=p.product_variants.map(v=>`${v.size}, ${v.colour}, ${v.stock}`).join('\n');pf.scrollIntoView()};box.append(b)}
+ $('#pc').textContent=data.length+' products';
+ for(const p of data){const d=document.createElement('div');d.className='item';
+  const im=document.createElement('img');im.alt='';if(p.images[0])im.src=db.storage.from('product-images').getPublicUrl(p.images[0]).data.publicUrl;
+  const t=document.createElement('span');t.textContent=`${p.name} · ₹${p.price}${p.published?'':' (hidden)'}`;
+  const ed=document.createElement('button'),rm=document.createElement('button');ed.type=rm.type='button';ed.textContent='Edit';rm.textContent='Delete';
+  ed.onclick=()=>{pf.reset();editing=p.id;pf.pname.value=p.name;pf.category.value=p.category;pf.price.value=p.price;pf.desc.value=p.description;pf.published.checked=p.published;
+   pf.vars.value=p.product_variants.map(v=>`${v.size}, ${v.colour}, ${v.stock}`).join('\n');pf.scrollIntoView({behavior:'smooth'})};
+  rm.onclick=async()=>{if(!confirm(p.name+' delete karein?'))return;const {error}=await db.from('products').delete().eq('id',p.id);if(error)return say(error.message);
+   if(p.images.length)await db.storage.from('product-images').remove(p.images);if(editing===p.id)pf.reset();say('Delete ho gaya.');list()};
+  d.append(im,t,ed,rm);box.append(d)}
 }
 pf.onsubmit=async e=>{e.preventDefault();
  const v=pf.vars.value.trim().split('\n').map(l=>l.split(',').map(x=>x.trim()));
@@ -90,5 +111,8 @@ $('#post').onsubmit=async e=>{e.preventDefault();const t=e.target,file=t.img.fil
  const up=await db.storage.from('store-assets').upload(path,file);if(up.error)return say(up.error.message);
  const {error}=await db.from('posters').insert({title:t.title.value.trim(),sort:+t.sort.value||0,image:path});
  if(error)return say(error.message);t.reset();posters();say('Poster add ho gaya.')};
+function route(){if($('#shop').hidden)return;const v=['vprod','vpost','settings'].includes(location.hash.slice(1))?location.hash.slice(1):'';
+ $('#dash').hidden=!!v;$('#back').hidden=!v;say('');for(const x of document.querySelectorAll('.view'))x.classList.toggle('on',x.id===v);scrollTo(0,0)}
+addEventListener('hashchange',route);
 show();
 </script></body></html>

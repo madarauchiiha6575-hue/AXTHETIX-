@@ -24,12 +24,20 @@ button,.btn{display:inline-block;cursor:pointer;border-color:var(--ink);transiti
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.filters select{width:auto;flex:1}.mute{color:var(--mute)}
 .box{background:var(--card);border:1px solid var(--line);padding:12px;margin:8px 0}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+header{backdrop-filter:blur(10px);background:color-mix(in srgb,var(--card) 85%,transparent)}
+nav a{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--mute);transition:color .2s,transform .2s}nav a.on{color:var(--wine2);transform:translateY(-3px);font-weight:700}
+header>a:last-child{display:flex;gap:6px;align-items:center}
+.card,.box,.hero,.slides img{border-radius:16px;overflow:hidden}.card{box-shadow:0 6px 18px #3515220f;transition:transform .2s}.card:active{transform:scale(.97)}
+button,.btn,input,select,textarea,.chips a{border-radius:12px}.chips a{border-radius:99px;transition:background .2s,color .2s}.chips a:active{background:var(--ink);color:#fff}
+main>*,.grid>*{animation:up .45s both}.grid>:nth-child(2n){animation-delay:.08s}.heart:active{transform:scale(1.35)}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
 <div class="note">TEST SITE: abhi order nahi liye ja rahe. Paisa mat bhejein.</div>
-<header><a class="logo" href="#/">AXTHETIX</a><a href="#/cart">Cart (<b id="count">0</b>)</a></header>
+<header><a class="logo" href="#/">AXTHETIX</a><a href="#/cart" aria-label="Cart"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01"/></svg> (<b id="count">0</b>)</a></header>
 <main id="app"></main>
 <a href="admin.html" style="display:block;text-align:right;padding:8px 14px;font-size:11px;color:var(--mute)">AXTHETIX</a>
-<nav><a href="#/">Home</a><a href="#/search">Search</a><a href="#/wishlist">Wishlist</a><a href="#/orders">Orders</a></nav>
+<nav><a href="#/"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</a><a href="#/search"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg>Search</a><a href="#/wishlist"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20S3 14.5 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.500C21 14.500 12 20 12 20z"/></svg>Wishlist</a><a href="#/orders"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg>Orders</a></nav>
 <script>
 let P=[],B=[];
 const CATS=['Anime Collection','Oversized T-Shirts','Hoodies','Streetwear','Trending Fits','New Arrivals','Budget Collection'];
@@ -129,5 +137,7 @@ async function start(){
  S.cart=S.cart.filter(i=>find(i.id));S.wish=S.wish.filter(find);
  addEventListener('hashchange',()=>{render();scrollTo(0,0)});render();
 }
+const mark=()=>document.querySelectorAll('nav a').forEach(x=>x.classList.toggle('on',x.getAttribute('href')==(location.hash||'#/')));
+addEventListener('hashchange',mark);mark();
 start();
 </script></body></html>
