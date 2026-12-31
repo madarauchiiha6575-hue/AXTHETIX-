@@ -33,11 +33,12 @@ button,.btn,input,select,textarea,.chips a{border-radius:12px}.chips a{border-ra
 main>*,.grid>*{animation:up .45s both}.grid>:nth-child(2n){animation-delay:.08s}.heart:active{transform:scale(1.35)}
 @keyframes up{from{opacity:0;transform:translateY(14px)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style></head><body>
-<div class="note">TEST SITE: abhi order nahi liye ja rahe. Paisa mat bhejein.</div>
+<div class="note">Secure UPI checkout. Payment manually verify hota hai.</div>
 <header><a class="logo" href="#/">AXTHETIX</a><a href="#/cart" aria-label="Cart"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01"/></svg> (<b id="count">0</b>)</a></header>
 <main id="app"></main>
 <a href="admin.html" style="display:block;text-align:right;padding:8px 14px;font-size:11px;color:var(--mute)">AXTHETIX</a>
 <nav><a href="#/"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</a><a href="#/search"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5"/></svg>Search</a><a href="#/wishlist"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20S3 14.5 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.500C21 14.500 12 20 12 20z"/></svg>Wishlist</a><a href="#/orders"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg>Orders</a></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 let P=[],B=[];
 const CATS=['Anime Collection','Oversized T-Shirts','Hoodies','Streetwear','Trending Fits','New Arrivals','Budget Collection'];
@@ -91,10 +92,11 @@ function render(){
   h=`<h1>Delivery address</h1><form id="address">${f('name','Full name')}${f('mobile','Mobile number','required inputmode="numeric" pattern="[6-9][0-9]{9}" title="10 digit mobile number"')}${f('house','House / flat / building')}${f('street','Street / area')}${f('city','City')}${f('state','State')}${f('pin','PIN code','required inputmode="numeric" pattern="[1-9][0-9]{5}" title="6 digit PIN"')}${f('landmark','Landmark (optional)','')}<button class="main">Review order</button></form>`;
  }else if(page=='pay'&&S.cart.length&&window.addr){
   h=`<h1>Order summary</h1><div class="box">${lines(S.cart)}<p>Delivery ${rs(DELIVERY)}<br><b>Total ${rs(sum(S.cart)+DELIVERY)}</b></p>${Object.values(addr).filter(Boolean).map(esc).join(', ')}</div><a href="#/checkout">Edit address</a> | <a href="#/cart">Edit cart</a>
-  <div class="box"><b>UPI payment (test)</b><p>QR abhi set nahi hai. Koi payment na karein. Form sirf test ke liye hai; screenshot kahin upload ya save nahi hota.</p></div>
-  <form id="proof"><label>Test transaction ID<input name="utr" required minlength="6"></label><label>Screenshot (JPG/PNG/WebP, max 5 MB)<input name="shot" type="file" accept="image/jpeg,image/png,image/webp" required></label><label><input type="checkbox" required> Policy: change of mind par no return/exchange. Defective, damaged ya galat item par legal rights lagu rahenge.</label><button class="main">Submit test proof</button></form>`;
+  <label><input id="ok" type="checkbox"> Change of mind par no return/exchange. Defective, damaged ya galat item par legal rights lagu rahenge. Delivery ke liye meri address details save karne ki sahmati hai.</label><button class="main" data-place="1">Place order aur QR dekhein</button><p id="msg" role="status"></p>`;
  }else if(page=='orders'){
-  h='<h1>Orders</h1>'+(S.orders.length?S.orders.map(o=>`<div class="box"><b>${o.ref}</b><p>Payment proof submitted — awaiting verification. (Test order; kisi ko bheja nahi gaya.)</p>${lines(o.items)}<b>${rs(o.total)}</b></div>`).join(''):'<p>Abhi koi order nahi. <a class="btn" href="#/shop">Shop now</a></p>');
+  const mine=S.orders.filter(o=>o.token);
+  h='<h1>Orders</h1>'+(mine.length?mine.map(o=>`<a class="box" style="display:block" href="#/order/${o.token}">Order ${o.date} · ${rs(o.total||0)} <b>›</b></a>`).join(''):'<p>Abhi koi order nahi. <a class="btn" href="#/shop">Shop now</a></p>');
+ }else if(page=='order'&&arg){h='<p>Loading...</p>';showOrder(arg);
  }else h='<p>Page nahi mila. <a href="#/">Home</a></p>';
  app.innerHTML=h;
  if($('#list')){if(arg)$('#c').value=CATS[arg]||'';filter()}
@@ -118,18 +120,52 @@ app.addEventListener('submit',e=>{
   old?old.qty+=qty:S.cart.push({id:p.id,size:v.size,color:v.color,qty});save();
   if(e.submitter.name=='buy')location.hash='#/cart';else{$('#msg').textContent='Cart mein add ho gaya.';$('#count').textContent=S.cart.reduce((n,i)=>n+i.qty,0)}
  }else if(f.id=='address'){window.addr=v;location.hash='#/pay'}
- else if(f.id=='proof'){
-  if(v.shot.size>5e6){alert('Screenshot 5 MB se chhota rakhein.');return}
-  S.orders.unshift({ref:'TEST-'+Math.random().toString(36).slice(2,8).toUpperCase(),items:S.cart,total:sum(S.cart)+DELIVERY});S.cart=[];save();location.hash='#/orders';
- }
+ else if(f.id=='proof'){sendProof(f,v)}
 });
+const U0='https://uufapkerkhixydgabxpq.supabase.co';
+const db=window.supabase?.createClient(U0,'sb_publishable_m_UfWHybdgEfEh0VWpPhKg_Br2Zeerh',{auth:{persistSession:false,storageKey:'ax-shop'}});
+let SET={};
+async function showOrder(t){
+ const {data:o,error}=await db.rpc('order_status',{p_token:t});
+ if(!location.hash.endsWith(t))return;
+ if(error||!o){app.innerHTML='<p>Order load nahi hua. <button onclick="render()">Retry</button></p>';return}
+ const saved=S.orders.find(x=>x.token==t);if(saved){saved.total=o.total;save()}
+ const can=['Not Started','Rejected','More Information Required'].includes(o.payment)&&o.status!='Cancelled'&&!o.expired;
+ const upi=`upi://pay?pa=${encodeURIComponent(SET.upi_id||'')}&pn=AXTHETIX&am=${o.total}&cu=INR&tn=${o.ref}`;
+ app.innerHTML=`<h1>${o.ref}</h1><div class="box">${o.items.map(i=>`<div>${esc(i.name)}, ${esc(i.size)}, ${esc(i.color)} × ${i.qty} = ${rs(i.price*i.qty)}</div>`).join('')}<p>Delivery ${rs(o.delivery)}<br><b>Total ${rs(o.total)}</b></p><p>Payment: <b>${o.payment}</b><br>Order: <b>${o.expired?'Expired':o.status}</b></p>${o.note?`<p>Note: ${esc(o.note)}</p>`:''}</div>
+ ${can?`<div class="box" style="text-align:center"><b>${rs(o.total)} UPI se pay karein</b><p><img src="${U0}/storage/v1/object/public/store-assets/${encodeURIComponent(SET.qr_path)}" alt="UPI QR" style="width:100%;max-width:300px"></p>${SET.upi_id?.includes('@')?`<p>${esc(SET.upi_id)}</p><a class="btn" href="${upi}">UPI app kholein</a>`:''}<p class="mute">30 minute ke andar pay karke proof bhejein.</p></div>
+ <form id="proof"><label>UPI transaction ID / UTR<input name="utr" required minlength="8" maxlength="35"></label><label>Payment screenshot (max 5 MB)<input name="shot" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="main">Payment proof bhejein</button><p id="msg" role="status"></p></form>`:o.expired&&o.payment=='Not Started'?'<p class="box">Ye order expire ho gaya. Payment na karein, naya order banayein.</p>':''}
+ <div class="box"><b>Timeline</b>${o.history.map(x=>`<div>${esc(x.status)} <span class="mute">${new Date(x.at).toLocaleString('en-IN')}</span></div>`).join('')||'<p>Payment ka intezaar.</p>'}</div>
+ <p class="mute">Ye page ka link sambhal kar rakhein, isi se tracking hogi. Kisi ko na dein.</p>`;
+ app.dataset.token=t;app.dataset.folder=o.folder;
+}
+async function sendProof(f,v){
+ const btn=f.querySelector('button'),msg=f.querySelector('#msg'),t=app.dataset.token;
+ if(v.shot.size>5e6){msg.textContent='Screenshot 5 MB se chhota rakhein.';return}
+ btn.disabled=true;msg.textContent='Upload ho raha hai...';
+ const path=app.dataset.folder+'/'+Date.now();
+ let {error}=await db.storage.from('payment-proofs').upload(path,v.shot,{contentType:v.shot.type});
+ if(!error)({error}=await db.rpc('submit_proof',{p_token:t,p_utr:v.utr,p_path:path}));
+ if(error){msg.textContent=error.message;btn.disabled=false;return}
+ showOrder(t);
+}
+app.addEventListener('click',async e=>{
+ if(!e.target.dataset.place)return;
+ const b=e.target,msg=$('#msg');
+ if(!$('#ok').checked){msg.textContent='Pehle policy par tick karein.';return}
+ b.disabled=true;msg.textContent='Order ban raha hai...';
+ const {data,error}=await db.rpc('place_order',{p_addr:window.addr,p_items:S.cart});
+ if(error){msg.textContent=error.message;b.disabled=false;return}
+ S.orders.unshift({token:data.token,date:new Date().toLocaleDateString('en-IN')});S.cart=[];save();location.hash='#/order/'+data.token;
+});
+
 async function start(){
  const U='https://uufapkerkhixydgabxpq.supabase.co',K='sb_publishable_m_UfWHybdgEfEh0VWpPhKg_Br2Zeerh';
  const get=async q=>{const r=await fetch(U+'/rest/v1/'+q,{headers:{apikey:K}});if(!r.ok)throw Error(r.status);return r.json()};
  app.textContent='Loading...';
  try{
-  const [rows,[set],posters]=await Promise.all([get('products?select=*,product_variants(*)&published=is.true&order=id.desc'),get('store_settings?select=delivery_fee'),get('posters?select=*&enabled=is.true&order=sort')]);
-  DELIVERY=set.delivery_fee;
+  const [rows,[set],posters]=await Promise.all([get('products?select=*,product_variants(*)&published=is.true&order=id.desc'),get('store_settings?select=delivery_fee,qr_path,upi_id'),get('posters?select=*&enabled=is.true&order=sort')]);
+  DELIVERY=set.delivery_fee;SET=set;
   B=posters.map(x=>({title:esc(x.title),src:U+'/storage/v1/object/public/store-assets/'+encodeURIComponent(x.image)}));
   P=rows.map(r=>({id:r.id,name:esc(r.name),cat:r.category,price:r.price,desc:esc(r.description),imgs:r.images.map(x=>U+'/storage/v1/object/public/product-images/'+encodeURIComponent(x)),
    vars:r.product_variants,sizes:[...new Set(r.product_variants.map(v=>v.size))],colors:[...new Set(r.product_variants.map(v=>v.colour))],stock:r.product_variants.reduce((n,v)=>n+v.stock,0)}));

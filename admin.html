@@ -15,7 +15,7 @@ button{border-radius:12px;transition:transform .15s,opacity .2s}button:active{tr
 </style></head><body>
 <h1>AXTHETIX Admin</h1>
 <form id="login"><input name="email" type="email" placeholder="Admin email" required><input name="password" type="password" placeholder="Password" required><button>Login</button></form>
-<div id="dash" hidden><a href="#vprod"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><b>Products</b><small id="pc">Add, edit, delete</small></a><a href="#vpost"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/></svg><b>Posters</b><small>Home banner</small></a><a href="#settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM20 14v6h-6M18 18h.01"/></svg><b>Payment QR</b><small>QR, UPI, delivery</small></a></div>
+<div id="dash" hidden><a href="#vprod"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><b>Products</b><small id="pc">Add, edit, delete</small></a><a href="#vpost"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/></svg><b>Posters</b><small>Home banner</small></a><a href="#vord"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/></svg><b>Orders</b><small id="oc">Verify aur tracking</small></a><a href="#settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM20 14v6h-6M18 18h.01"/></svg><b>Payment QR</b><small>QR, UPI, delivery</small></a></div>
 <a class="back" href="#" id="back" hidden>← Dashboard</a>
 <form id="settings" class="view" hidden>
 <label>UPI ID<input name="upi" placeholder="name@bank"></label>
@@ -23,7 +23,7 @@ button{border-radius:12px;transition:transform .15s,opacity .2s}button:active{tr
 <img id="qr" alt="Current QR" hidden>
 <label>Naya QR (JPG/PNG/WebP, max 2 MB)<input name="file" type="file" accept="image/jpeg,image/png,image/webp"></label>
 <button>Save</button><label>Naya password (kam se kam 12 characters)<input id="np" type="password" autocomplete="new-password"></label><button type="button" id="pw">Password badlein</button><button type="button" id="out">Logout</button></form>
-<section id="shop" hidden><div id="vprod" class="view"><h2>Product jodein / badlein</h2>
+<section id="shop" hidden><div id="vord" class="view"><h2>Orders</h2><div id="ords"></div></div><div id="vprod" class="view"><h2>Product jodein / badlein</h2>
 <form id="prod"><input name="pname" placeholder="Product name" required maxlength="120">
 <select name="category"><option>Anime Collection</option><option>Oversized T-Shirts</option><option>Hoodies</option><option>Streetwear</option><option>Trending Fits</option><option>New Arrivals</option><option>Budget Collection</option></select>
 <input name="price" type="number" min="1" step="1" placeholder="Price ₹" required>
@@ -47,7 +47,7 @@ async function show(){
  if(!admin){await db.auth.signOut();say('Ye account admin nahi hai.');return show()}
  const {data,error}=await db.from('store_settings').select().single();
  if(error)return say(error.message);
- $('#login').hidden=true;$('#shop').hidden=false;route();list();posters();f.hidden=false;f.upi.value=data.upi_id;f.fee.value=data.delivery_fee;current=data.qr_path;
+ $('#login').hidden=true;$('#shop').hidden=false;route();list();posters();orders();f.hidden=false;f.upi.value=data.upi_id;f.fee.value=data.delivery_fee;current=data.qr_path;
  $('#qr').hidden=!current;if(current)$('#qr').src=db.storage.from('store-assets').getPublicUrl(current).data.publicUrl;
 }
 $('#login').onsubmit=async e=>{e.preventDefault();say('Login ho raha hai...');const t=e.target;
@@ -111,8 +111,26 @@ $('#post').onsubmit=async e=>{e.preventDefault();const t=e.target,file=t.img.fil
  const up=await db.storage.from('store-assets').upload(path,file);if(up.error)return say(up.error.message);
  const {error}=await db.from('posters').insert({title:t.title.value.trim(),sort:+t.sort.value||0,image:path});
  if(error)return say(error.message);t.reset();posters();say('Poster add ho gaya.')};
-function route(){if($('#shop').hidden)return;const v=['vprod','vpost','settings'].includes(location.hash.slice(1))?location.hash.slice(1):'';
- $('#dash').hidden=!!v;$('#back').hidden=!v;say('');for(const x of document.querySelectorAll('.view'))x.classList.toggle('on',x.id===v);scrollTo(0,0)}
+function route(){if($('#shop').hidden)return;const v=['vord','vprod','vpost','settings'].includes(location.hash.slice(1))?location.hash.slice(1):'';
+ $('#dash').hidden=!!v;$('#back').hidden=!v;say('');if(v==='vord')orders();for(const x of document.querySelectorAll('.view'))x.classList.toggle('on',x.id===v);scrollTo(0,0)}
 addEventListener('hashchange',route);
+async function orders(){
+ const {data,error}=await db.from('orders').select().order('id',{ascending:false}).limit(100);
+ if(error)return say(error.message);
+ $('#oc').textContent=data.filter(o=>o.payment_status==='Proof Submitted').length+' verify baaki';
+ const box=$('#ords');box.textContent=data.length?'':'Abhi koi order nahi.';
+ for(const o of data){const d=document.createElement('details');d.className='item';d.style.display='block';
+  const add=(tag,text)=>{const x=document.createElement(tag);x.textContent=text;d.append(x);return x};
+  add('summary',`${o.ref} · ₹${o.total} · ${o.payment_status} · ${o.order_status}`);
+  const A=o.address;add('p',[A.name,A.mobile,A.house,A.street,A.city,A.state,A.pin,A.landmark].filter(Boolean).join(', '));
+  for(const i of o.items)add('div',`${i.name}, ${i.size}, ${i.color} × ${i.qty}`);
+  add('p',`UTR: ${o.utr||'-'} · ${new Date(o.created_at).toLocaleString('en-IN')}`);
+  if(o.proof_path)add('button','Screenshot dekhein').onclick=async e=>{const {data,error}=await db.storage.from('payment-proofs').createSignedUrl(o.proof_path,120);if(error)return say(error.message);const im=document.createElement('img');im.src=data.signedUrl;im.style.cssText='width:100%;height:auto';e.target.replaceWith(im)};
+  const sel=add('select','');for(const v of ['Status chunein','Verified','Rejected','More Information Required','Packed','Shipped','Out for Delivery','Delivered','Cancelled','Refunded'])sel.add(new Option(v));
+  const note=add('input','');note.placeholder='Note / courier aur tracking number (customer ko dikhega)';note.value=o.note;
+  add('button','Update').onclick=async()=>{if(!sel.selectedIndex)return say('Status chunein.');if(!confirm(`${o.ref}: ${sel.value}? Verify se pehle bank mein paisa check karein.`))return;
+   const {error}=await db.rpc('admin_set_status',{p_id:o.id,p_value:sel.value,p_note:note.value});if(error)return say(error.message);await orders();say('Update ho gaya.')};
+  box.append(d)}
+}
 show();
 </script></body></html>
